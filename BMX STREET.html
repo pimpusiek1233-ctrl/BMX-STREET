@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BMX STREET PRO 3D</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#101820;font-family:Inter,Arial,sans-serif;color:#fff;user-select:none}
+canvas{display:block}
+#hud{position:fixed;top:16px;left:16px;display:flex;gap:9px;flex-wrap:wrap;z-index:5;pointer-events:none}
+.stat{background:linear-gradient(145deg,#071521ed,#0b2634df);border:1px solid #55dcff55;border-radius:13px;padding:9px 14px;min-width:94px;box-shadow:0 7px 24px #00101b55;backdrop-filter:blur(8px)}
+.stat small{display:block;color:#9eb8c5;font-size:10px;font-weight:800;letter-spacing:1.2px;margin-bottom:3px}
+.stat b{font-size:21px;color:#55dcff;font-variant-numeric:tabular-nums}
+#title{position:fixed;top:17px;right:18px;font-weight:1000;font-size:20px;letter-spacing:2px;color:#55dcff;text-shadow:0 0 15px #00bfff;pointer-events:none}
+#police-alert{position:fixed;bottom:20px;left:50%;right:auto;top:auto;transform:translateX(-50%);z-index:5;padding:9px 13px;border:1px solid #ff465e88;border-radius:11px;background:linear-gradient(135deg,#390b19ed,#160b17e8);color:#fff;font-size:12px;font-weight:900;letter-spacing:1px;animation:alertPulse .7s infinite alternate;pointer-events:none;box-shadow:0 5px 22px #0005;display:none;white-space:nowrap}
+@keyframes alertPulse{from{box-shadow:0 0 5px #f223}to{box-shadow:0 0 20px #f66a}}
+#help{position:fixed;bottom:15px;left:15px;background:#071521df;border:1px solid #55dcff44;padding:11px 15px;border-radius:13px;color:#d9e8ee;font-size:11px;line-height:1.75;box-shadow:0 7px 24px #00101b55;backdrop-filter:blur(8px)}
+#message{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;background:#050b0dcc;z-index:10;backdrop-filter:blur(5px)}
+#message>div{padding:34px 44px;border:1px solid #ff5b6777;border-radius:22px;background:linear-gradient(145deg,#1b1119f2,#091722f2);box-shadow:0 15px 60px #0009}
+#message h1{font-size:48px;color:#ff5b67;margin:0 0 10px;text-shadow:0 0 18px #ff334466}
+#message p{font-size:16px;color:#d6e5ec}
+#mobile{position:fixed;bottom:18px;right:18px;display:none;gap:8px;z-index:6}
+#mobile button{width:58px;height:58px;border:1px solid #55dcff99;border-radius:16px;background:#071b2de8;color:white;font-size:22px;box-shadow:0 6px 20px #00101b77;touch-action:none}
+#mobile button:active{background:#087aa1;transform:scale(.96)}
+#game-menu{position:fixed;top:101px;right:18px;z-index:8;display:flex;gap:7px}
+.menu-btn,.panel-btn{border:1px solid #55dcff88;border-radius:10px;background:#071b2def;color:#eafaff;padding:9px 13px;font-weight:800;cursor:pointer;box-shadow:0 5px 18px #00101b66}
+.menu-btn:hover,.panel-btn:hover{background:#075071}
+#park-toggle{border-color:#72f0b0;background:linear-gradient(135deg,#073b32,#092b36);color:#caffdf}
+#race-hud{position:fixed;top:174px;right:18px;z-index:6;display:none;min-width:190px;padding:10px 13px;border:1px solid #ffd45c99;border-radius:12px;background:#241b08ed;color:#ffe7a0;font-size:12px;font-weight:900;pointer-events:none;box-shadow:0 6px 20px #0006}
+#race-hud .race-track{height:7px;margin-top:7px;border-radius:9px;background:#59451c;overflow:hidden}
+#race-hud .race-fill{height:100%;width:0;background:linear-gradient(90deg,#ffb52e,#fff06b);transition:width .12s}
+#zone-label{position:fixed;top:137px;right:18px;z-index:5;padding:7px 11px;border:1px solid #72f0b077;border-radius:10px;background:#06291fe8;color:#b9ffd5;font-size:11px;font-weight:900;letter-spacing:1px;pointer-events:none}
+@media(max-width:700px){#zone-label{top:215px;right:10px;font-size:9px}#race-hud{top:248px;right:10px;min-width:155px;font-size:10px}}
+#panel{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:20;background:#020911d9;backdrop-filter:blur(9px);padding:16px}
+#panel-card{width:min(760px,96vw);max-height:88vh;overflow:auto;border:1px solid #55dcff88;border-radius:22px;padding:24px;background:linear-gradient(145deg,#102b3c,#07131f);box-shadow:0 20px 70px #000b}
+#panel-card h2{margin:0 0 7px;color:#55dcff;font-size:27px}
+#panel-card .sub{color:#a9c5d1;margin:0 0 18px;font-size:13px}
+.panel-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:11px}
+.shop-item{border:1px solid #5b91a766;border-radius:15px;background:#071a29;padding:14px;display:flex;flex-direction:column;gap:8px;min-height:145px}
+.shop-item strong{font-size:16px;color:#eafaff}
+.shop-item small{color:#a9c5d1;line-height:1.45}
+.shop-item .price{color:#ffd84d;font-weight:900}
+.panel-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #5b91a733;color:#eafaff}
+.panel-row select,.panel-row input{accent-color:#21c9ff}
+#panel-close{float:right}
+#coin-hud{position:fixed;top:86px;left:16px;z-index:5;background:#332708ef;border:1px solid #ffdc5688;color:#ffe27a;border-radius:12px;padding:8px 13px;font-weight:900;pointer-events:none}
+#trick-reward{position:fixed;top:140px;left:16px;z-index:9;padding:9px 14px;border:1px solid #ffdf55aa;border-radius:12px;background:#302406ee;color:#ffe27a;font-weight:1000;font-size:18px;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .18s,transform .18s}
+#trick-reward.show{opacity:1;transform:translateY(0)}
+@media(max-width:700px){#game-menu{top:177px;right:10px;gap:4px}.menu-btn{font-size:10px;padding:7px 8px}#coin-hud{top:55px;left:10px;font-size:12px}#panel-card{padding:17px}#panel-card h2{font-size:22px}}
+@media(max-width:700px){#mobile{display:flex}#help{font-size:9px;max-width:205px;bottom:88px}#title{font-size:12px;top:104px;right:12px}#police-alert{bottom:92px;left:50%;right:auto;top:auto;font-size:10px}#hud{top:10px;left:10px;gap:5px}.stat{min-width:70px;padding:7px 9px}.stat b{font-size:17px}.stat small{font-size:8px}}
+body.fast-riding #hud{visibility:visible!important;opacity:1!important;pointer-events:none!important}
+body.fast-riding #hud .stat:not(:first-child){visibility:hidden!important;opacity:0!important}
+body.fast-riding #title,body.fast-riding #coin-hud,body.fast-riding #trick-reward,body.fast-riding #game-menu,body.fast-riding #zone-label,body.fast-riding #race-hud,body.fast-riding #police-alert,body.fast-riding #help,body.fast-riding #mobile,body.fast-riding #multi-open{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+#multi-open{position:fixed;right:18px;top:58px;z-index:12;background:linear-gradient(135deg,#087da8,#07516f);color:#fff;border:1px solid #65dfff;border-radius:12px;padding:10px 15px;font-weight:900;cursor:pointer;box-shadow:0 5px 20px #00131d88}
+#multi-panel{position:fixed;inset:0;z-index:30;background:#020a10bb;display:none;align-items:center;justify-content:center;padding:18px}
+#multi-card{width:min(440px,100%);background:linear-gradient(145deg,#102b3b,#07131e);border:1px solid #55dcff88;border-radius:20px;padding:22px;box-shadow:0 20px 70px #000b}
+#multi-card h2{margin:0 0 8px;color:#55dcff}
+#multi-card p{color:#b6cbd6;font-size:13px;line-height:1.5}
+#multi-card input{width:100%;padding:13px;border-radius:10px;border:1px solid #4d849b;background:#06131d;color:white;font-size:20px;letter-spacing:4px;text-align:center;text-transform:uppercase;margin:8px 0}
+.multi-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.multi-actions button{flex:1;min-width:115px;padding:12px;border:0;border-radius:10px;background:#08a9d8;color:#00121b;font-weight:900;cursor:pointer}
+.multi-actions button.secondary{background:#263e4d;color:#fff}
+#multi-status{margin-top:12px;padding:10px;border-radius:9px;background:#061923;color:#9eeaff;font-size:13px;min-height:38px}
+#multi-close{float:right;background:none;border:0;color:white;font-size:24px;cursor:pointer}
+.shop-item button,.panel-grid button,#panel-content button{padding:10px;border:1px solid #55dcff77;border-radius:9px;background:#087da8;color:#fff;font-weight:800;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="hud">
+ <div class="stat"><small>PRĘDKOŚĆ</small><b id="speed">0</b> km/h</div>
+ <div class="stat"><small>PUNKTY</small><b id="score">0</b></div>
+ <div class="stat"><small>DYSTANS</small><b id="distance">0</b> m</div>
+ <div class="stat"><small>REKORD</small><b id="best">0</b></div>
+</div>
+<div id="title">BMX STREET PRO 3D</div>
+<div id="coin-hud">🪙 MONETY: <span id="coin-count">0</span></div>
+<div id="trick-reward" aria-live="polite"></div>
+<div id="game-menu">
+ <button class="menu-btn" id="settings-open">⚙ USTAWIENIA</button>
+ <button class="menu-btn" id="shop-open">🚲 SKLEP</button>
+ <button class="menu-btn" id="park-toggle">🏁 SKATEPARK</button>
+ <button class="menu-btn" id="races-open">🏆 WYŚCIGI</button>
+</div>
+<div id="zone-label">STREFA: ULICA</div>
+<div id="race-hud">
+ <div id="race-status">🏁 WYŚCIG W TOKU</div>
+ <div><span id="race-progress">0</span> / 500 m · <span id="race-time">0.0</span> s</div>
+ <div class="race-track"><div class="race-fill" id="race-fill"></div></div>
+</div>
+<div id="panel">
+ <div id="panel-card">
+  <button class="panel-btn" id="panel-close">✕ ZAMKNIJ</button>
+  <div id="panel-content"></div>
+ </div>
+</div>
+<div id="police-alert">🚨 POLICJA CIĘ GONI!</div>
+<div id="help">
+ W / ↑ – gaz | S / ↓ – hamulec<br>
+ A / ← – skręt w lewo | D / → – skręt w prawo<br>
+ SPACJA – skok<br>
+ 1 – BACKFLIP | 2 – BARSPIN | 3 – TAILWHIP<br>
+ 4 – 360° | 5 – FRONTFLIP | 6 – SUPERMAN<br>
+ 7 – CRANKFLIP | 8 – NO-HANDER<br>
+ RAMPA – automatyczny wybór<br>
+ R – restart<br>
+ MYSZKA – obracanie kamery | KÓŁKO – zoom
+</div>
+<div id="message"><div><h1>GLEBA!</h1><p>Wjechałeś w przeszkodę.</p><p>Odrodzenie za chwilę...</p></div></div>
+<div id="mobile">
+ <button id="left" aria-label="Skręć w lewo">◀</button>
+ <button id="jump" aria-label="Skok">⬆</button>
+ <button id="right" aria-label="Skręć w prawo">▶</button>
+</div>
+<button id="multi-open">🌐 MULTIPLAYER</button>
+<div id="multi-panel">
+ <div id="multi-card">
+  <button id="multi-close" aria-label="Zamknij">×</button>
+  <h2>🌐 BMX MULTIPLAYER</h2>
+  <p>Stwórz pokój i podaj kod znajomemu albo wpisz kod pokoju, żeby dołączyć. Obaj musicie mieć otwartą grę i internet.</p>
+  <input id="multi-code" maxlength="6" placeholder="KOD POKOJU" autocomplete="off">
+  <div class="multi-actions"><button id="multi-host">STWÓRZ POKÓJ</button><button id="multi-join" class="secondary">DOŁĄCZ</button></div>
+  <div id="multi-status">Rozłączono. Maksymalnie 2 graczy w pokoju.</div>
+ </div>
+</div>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+<script type="module">
+import * as THREE from "three";
+
+/* =========================================================
+   BMX STREET PRO 3D — BYTÓW EDITION
+   STATIC OBSTACLES EDITION
+   ========================================================= */
+
+const $ = id => document.getElementById(id);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9bcce5);
+scene.fog = new THREE.Fog(0x9bcce5, 45, 230);
+
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 500);
+camera.position.set(0, 4.5, 9);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.2;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xdaf3ff, 0x35404a, 2));
+
+const sun = new THREE.DirectionalLight(0xfff0d7, 3.2);
+sun.position.set(-35, 55, 25);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+scene.add(sun);
+
+const mat = (color, roughness = 0.8, metalness = 0) =>
+  new THREE.MeshStandardMaterial({ color, roughness, metalness });
+
+const materials = {
+  concrete: mat(0x777e82),
+  road: mat(0x343b40),
+  line: mat(0xe4e1d5),
+  grass: mat(0x47754c),
+  black: mat(0x101419, 0.45),
+  rubber: mat(0x17191b),
+  metal: mat(0x9ba9b2, 0.3, 0.8),
+  frame: mat(0x00bde9, 0.3, 0.55),
+  red: mat(0xd83232),
+  yellow: mat(0xffcc37),
+  glass: new THREE.MeshStandardMaterial({
+    color: 0x8acde5,
+    roughness: 0.2,
+    metalness: 0.4,
+    transparent: true,
+    opacity: 0.55
+  })
+};
+
+function box(parent, w, h, d, material, x, y, z) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+
+function cylinder(parent, radius, length, material, x, y, z, rotation) {
+  const mesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(radius, radius, length, 20),
+    material
+  );
+  mesh.position.set(x, y, z);
+  if (rotation) mesh.rotation.set(...rotation);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+
+/* ================= ŚWIAT ================= */
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(500, 500),
+  materials.grass
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.13;
+ground.receiveShadow = true;
+scene.add(ground);
+
+const road = new THREE.Mesh(
+  new THREE.PlaneGeometry(12, 500),
+  materials.road
+);
+road.rotation.x = -Math.PI / 2;
+road.position.set(0, -0.08, -180);
+road.receiveShadow = true;
+scene.add(road);
+
+for (const x of [-4.8, 4.8]) {
+  const stripe = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.12, 500),
+    materials.line
+  );
+  stripe.rotation.x = -Math.PI / 2;
+  stripe.position.set(x, -0.055, -180);
+  scene.add(stripe);
+}
+
+/* ================= BUDYNKI ================= */
+
+const buildings = [];
+
+function createBuilding(x, z, w, h, d) {
+  const group = new THREE.Group();
+  group.position.set(x, 0, z);
+
+  const wall = mat([0x9b9b91, 0xb2a28e, 0x7d8990, 0xc0b8a8][Math.floor(Math.random() * 4)]);
+  box(group, w, h, d, wall, 0, h / 2, 0);
+  box(group, w + 0.25, 0.25, d + 0.25, materials.black, 0, h, 0);
+
+  const windowMat = mat(0x254c63, 0.2, 0.35);
+
+  for (let y = 2; y < h - 1; y += 2.5) {
+    for (let xx = -w / 2 + 1; xx < w / 2 - 0.5; xx += 2) {
+      box(group, 0.9, 1.1, 0.06, windowMat, xx, y, d / 2 + 0.04);
+    }
+  }
+
+  scene.add(group);
+  buildings.push(group);
+}
+
+for (let z = -25; z > -250; z -= 24) {
+  createBuilding(-13, z, 9, 8 + Math.random() * 12, 12);
+  createBuilding(13, z - 10, 9, 7 + Math.random() * 15, 12);
+}
+
+/* ================= BMX ================= */
+
+const bike = new THREE.Group();
+scene.add(bike);
+
+const frameGroup = new THREE.Group();
+bike.add(frameGroup);
+
+const wheelRadius = 0.48;
+const wheelParts = [];
+
+function createWheel(z) {
+  const wheel = new THREE.Group();
+  wheel.position.set(0, wheelRadius, z);
+
+  const tire = new THREE.Mesh(
+    new THREE.TorusGeometry(wheelRadius, 0.075, 12, 32),
+    materials.rubber
+  );
+  tire.rotation.y = Math.PI / 2;
+  tire.castShadow = true;
+  wheel.add(tire);
+
+  const rim = new THREE.Mesh(
+    new THREE.TorusGeometry(wheelRadius - 0.07, 0.025, 8, 32),
+    materials.metal
+  );
+  rim.rotation.y = Math.PI / 2;
+  wheel.add(rim);
+
+  cylinder(wheel, 0.045, 0.18, materials.metal, 0, 0, 0, [0, 0, Math.PI / 2]);
+
+  for (let i = 0; i < 12; i++) {
+    const angle = i * Math.PI / 6;
+    const spoke = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.009, 0.009, 0.91, 5),
+      materials.metal
+    );
+    spoke.rotation.z = angle;
+    spoke.rotation.x = Math.PI / 2;
+    wheel.add(spoke);
+  }
+
+  frameGroup.add(wheel);
+  wheelParts.push(wheel);
+  return wheel;
+}
+
+createWheel(0.85);
+createWheel(-0.85);
+
+function rod(parent, a, b, radius, material) {
+  const start = new THREE.Vector3(...a);
+  const end = new THREE.Vector3(...b);
+  const direction = new THREE.Vector3().subVectors(end, start);
+
+  const mesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(radius, radius, direction.length(), 8),
+    material
+  );
+  mesh.position.copy(start).add(end).multiplyScalar(0.5);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+  mesh.castShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+
+const rear = [0, 0.52, 0.85];
+const front = [0, 0.52, -0.85];
+const crank = [0, 0.55, 0.05];
+const seat = [0, 1.18, 0.42];
+const head = [0, 1.05, -0.53];
+
+rod(frameGroup, rear, crank, 0.045, materials.frame);
+rod(frameGroup, crank, front, 0.045, materials.frame);
+rod(frameGroup, rear, seat, 0.045, materials.frame);
+rod(frameGroup, seat, head, 0.045, materials.frame);
+rod(frameGroup, head, crank, 0.045, materials.frame);
+rod(frameGroup, rear, front, 0.035, materials.frame);
+
+box(frameGroup, 0.36, 0.09, 0.2, materials.black, 0, 1.2, 0.4);
+rod(frameGroup, [0, 1.05, -0.53], [0, 1.4, -0.55], 0.05, materials.metal);
+rod(frameGroup, [-0.38, 1.4, -0.55], [0.38, 1.4, -0.55], 0.045, materials.black);
+rod(frameGroup, [0, 0.55, 0.05], [0.28, 0.4, 0.05], 0.035, materials.metal);
+rod(frameGroup, [0, 0.55, 0.05], [-0.28, 0.4, 0.05], 0.035, materials.metal);
+
+/* ================= RIDER ================= */
+
+const rider = new THREE.Group();
+bike.add(rider);
+
+const skin = mat(0xd9a77d);
+const clothes = mat(0x172b42);
+const helmetMat = mat(0x101820);
+
+const torso = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.62, 0.28), clothes);
+torso.position.set(0, 1.85, 0.2);
+torso.rotation.x = -0.3;
+rider.add(torso);
+
+const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.19, 20, 16), skin);
+headMesh.position.set(0, 2.25, -0.05);
+rider.add(headMesh);
+
+const helmet = new THREE.Mesh(
+  new THREE.SphereGeometry(0.205, 20, 16, 0, Math.PI * 2, 0, Math.PI / 2),
+  helmetMat
+);
+helmet.position.copy(headMesh.position);
+rider.add(helmet);
+
+rod(rider, [0, 1.95, 0.1], [0.34, 1.42, -0.5], 0.07, clothes);
+rod(rider, [0, 1.95, 0.1], [-0.34, 1.42, -0.5], 0.07, clothes);
+rod(rider, [0, 1.65, 0.25], [0.22, 1.12, 0.05], 0.09, clothes);
+rod(rider, [0, 1.65, 0.25], [-0.22, 1.12, 0.05], 0.09, clothes);
+
+/* ================= PRZESZKODY ================= */
+
+// WAŻNE: przeszkody są przypisane do świata.
+// Ich pozycje nie są aktualizowane podczas jazdy.
+const obstacles = [];
+
+function createObstacle(z) {
+  const x = (Math.random() - 0.5) * 7;
+  const type = Math.random();
+
+  let mesh;
+  let w;
+  let d;
+
+  if (type < 0.5) {
+    mesh = box(scene, 1.5, 0.85, 0.7, materials.yellow, x, 0.42, z);
+    w = 1.5;
+    d = 0.8;
+  } else {
+    mesh = box(scene, 2.5, 0.5, 0.5, materials.red, x, 0.25, z);
+    w = 2.5;
+    d = 0.7;
+  }
+
+  obstacles.push({ mesh, x, z, w, d });
+}
+
+for (let z = -20; z > -240; z -= 14) {
+  createObstacle(z);
+}
+
+/* ================= MONETY ================= */
+
+const coins = [];
+
+function createCoin(x, z) {
+  const mesh = new THREE.Mesh(
+    new THREE.TorusGeometry(0.25, 0.075, 10, 24),
+    new THREE.MeshStandardMaterial({
+      color: 0xffd12f,
+      metalness: 0.8,
+      roughness: 0.2,
+      emissive: 0x664000
+    })
+  );
+  mesh.position.set(x, 1.2, z);
+  scene.add(mesh);
+  coins.push({ mesh, x, z, collected: false });
+}
+
+for (let z = -25; z > -240; z -= 20) {
+  createCoin((Math.random() - 0.5) * 6, z);
+}
+
+/* ================= RAMPA ================= */
+
+const ramps = [];
+
+function createRamp(x, z, width = 3, height = 0.9) {
+  const group = new THREE.Group();
+  group.position.set(x, 0, z);
+
+  const shape = new THREE.Shape();
+  shape.moveTo(-2, 0);
+  shape.lineTo(2, 0);
+  shape.lineTo(2, height);
+  shape.quadraticCurveTo(0, height + 0.25, -2, 0);
+
+  const geometry = new THREE.ShapeGeometry(shape, 20);
+  const mesh = new THREE.Mesh(geometry, materials.concrete);
+  mesh.scale.set(width / 4, 1, 1);
+  mesh.rotation.y = Math.PI / 2;
+  group.add(mesh);
+
+  box(group, width, 0.16, 4, materials.concrete, 0, 0.08, 0);
+  scene.add(group);
+  ramps.push({ group, x, z, width, height });
+}
+
+for (let z = -35; z > -240; z -= 45) {
+  createRamp((Math.random() - 0.5) * 5, z);
+}
+
+/* ================= SKATEPARK ================= */
+
+const park = new THREE.Group();
+scene.add(park);
+park.visible = false;
+
+const parkFloor = new THREE.Mesh(
+  new THREE.PlaneGeometry(65, 100),
+  materials.concrete
+);
+parkFloor.rotation.x = -Math.PI / 2;
+parkFloor.position.set(0, -0.04, -15);
+parkFloor.receiveShadow = true;
+park.add(parkFloor);
+
+function parkBox(w, h, d, x, y, z) {
+  return box(park, w, h, d, materials.concrete, x, y, z);
+}
+
+parkBox(7, 0.8, 3, -10, 0.4, -10);
+parkBox(7, 0.8, 3, 10, 0.4, -10);
+parkBox(10, 0.4, 3, 0, 0.2, -22);
+parkBox(4, 1.3, 7, -15, 0.65, -30);
+parkBox(4, 1.3, 7, 15, 0.65, -30);
+
+/* ================= STAN ================= */
+
+const state = {
+  speed: 0,
+  maxSpeed: 24,
+  score: 0,
+  coins: Number(localStorage.getItem("bmxCoins") || 0),
+  distance: 0,
+  best: Number(localStorage.getItem("bmxBest") || 0),
+  grounded: true,
+  jump: 0,
+  jumpVelocity: 0,
+  trick: null,
+  trickTime: 0,
+  trickUsed: false,
+  park: false,
+  police: true,
+  crashed: false,
+  race: false,
+  raceDistance: 0,
+  raceTime: 0,
+  heading: 0
+};
+
+const keys = {};
+let steering = 0;
+let cameraYaw = 0;
+let mouseDown = false;
+let lastMouseX = 0;
+const clock = new THREE.Clock();
+
+/* ================= KONTROLA ================= */
+
+addEventListener("keydown", e => {
+  keys[e.code] = true;
+
+  if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
+
+  if (e.code === "Space" && !e.repeat) jump();
+  if (/^Digit[1-8]$/.test(e.code)) doTrick(Number(e.code.slice(5)));
+  if (e.code === "KeyR") restart();
+});
+
+addEventListener("keyup", e => keys[e.code] = false);
+
+renderer.domElement.addEventListener("pointerdown", e => {
+  mouseDown = true;
+  lastMouseX = e.clientX;
+});
+
+addEventListener("pointerup", () => mouseDown = false);
+
+addEventListener("pointermove", e => {
+  if (!mouseDown) return;
+  cameraYaw -= (e.clientX - lastMouseX) * 0.004;
+  lastMouseX = e.clientX;
+});
+
+renderer.domElement.addEventListener("wheel", e => {
+  camera.position.z += e.deltaY * 0.005;
+  camera.position.z = THREE.MathUtils.clamp(camera.position.z, 5, 18);
+});
+
+function bindMobile(id, code) {
+  const el = $(id);
+  if (!el) return;
+
+  el.addEventListener("pointerdown", e => {
+    e.preventDefault();
+    keys[code] = true;
+  });
+
+  for (const event of ["pointerup", "pointerleave", "pointercancel"]) {
+    el.addEventListener(event, () => keys[code] = false);
+  }
+}
+
+bindMobile("left", "ArrowLeft");
+bindMobile("right", "ArrowRight");
+bindMobile("jump", "Space");
+
+/* ================= SKOK ================= */
+
+function jump() {
+  if (!state.grounded || state.crashed) return;
+  state.grounded = false;
+  state.jumpVelocity = 7.5 + state.speed * 0.08;
+  state.trickUsed = false;
+}
+
+/* ================= TRIKI ================= */
+
+const tricks = {
+  1: { name: "BACKFLIP", points: 150, axis: "x", amount: Math.PI * 2 },
+  2: { name: "BARSPIN", points: 100, axis: "z", amount: Math.PI * 2 },
+  3: { name: "TAILWHIP", points: 125, axis: "y", amount: Math.PI * 2 },
+  4: { name: "360", points: 175, axis: "y", amount: Math.PI * 2 },
+  5: { name: "FRONTFLIP", points: 175, axis: "x", amount: -Math.PI * 2 },
+  6: { name: "SUPERMAN", points: 200, axis: "x", amount: 0.8 },
+  7: { name: "CRANKFLIP", points: 125, axis: "z", amount: Math.PI * 2 },
+  8: { name: "NO-HANDER", points: 150, axis: "z", amount: 0.9 }
+};
+
+function doTrick(number) {
+  const trick = tricks[number];
+  if (!trick || state.grounded || state.trickUsed) return;
+
+  state.trick = { ...trick };
+  state.trickUsed = true;
+  state.trickTime = 0;
+}
+
+function updateTrick(dt) {
+  if (!state.trick) return;
+
+  const t = state.trick;
+  state.trickTime += dt;
+  const progress = Math.min(state.trickTime / 0.85, 1);
+
+  frameGroup.rotation.set(0, 0, 0);
+  frameGroup.rotation[t.axis] = t.amount * progress;
+
+  if (t.name === "TAILWHIP" || t.name === "BARSPIN") rider.rotation.y = t.amount * progress;
+  if (t.name === "SUPERMAN") rider.rotation.x = t.amount * progress;
+  if (t.name === "NO-HANDER") rider.rotation.z = t.amount * progress;
+
+  if (progress >= 1) {
+    state.score += t.points;
+    state.coins += Math.max(5, Math.floor(t.points / 10));
+    state.trick = null;
+    frameGroup.rotation.set(0, 0, 0);
+    rider.rotation.set(0, 0, 0);
+    updateHUD();
+    showReward(t.name + " +" + t.points);
+  }
+}
+
+/* ================= INTERFEJS ================= */
+
+function updateHUD() {
+  if ($("speed")) $("speed").textContent = Math.round(state.speed * 3.6);
+  if ($("score")) $("score").textContent = state.score;
+  if ($("distance")) $("distance").textContent = Math.floor(state.distance);
+  if ($("best")) $("best").textContent = state.best;
+  if ($("coin-count")) $("coin-count").textContent = state.coins;
+
+  document.body.classList.toggle("fast-riding", state.speed * 3.6 > 40);
+  localStorage.setItem("bmxCoins", state.coins);
+}
+
+let rewardTimeout;
+
+function showReward(text) {
+  const el = $("trick-reward");
+  if (!el) return;
+  el.textContent = text;
+  el.classList.add("show");
+  clearTimeout(rewardTimeout);
+  rewardTimeout = setTimeout(() => el.classList.remove("show"), 1300);
+}
+
+function setPanel(html) {
+  if (!$("panel") || !$("panel-content")) return;
+  $("panel-content").innerHTML = html;
+  $("panel").style.display = "flex";
+}
+
+function closePanel() {
+  if ($("panel")) $("panel").style.display = "none";
+}
+
+$("panel-close")?.addEventListener("click", closePanel);
+
+/* ================= USTAWIENIA ================= */
+
+$("settings-open")?.addEventListener("click", () => {
+  setPanel(`
+    <h2>USTAWIENIA</h2>
+    <p class="sub">Dostosuj rozgrywkę.</p>
+    <div class="panel-row">
+      <span>Policja</span>
+      <input id="police-setting" type="checkbox" ${state.police ? "checked" : ""}>
+    </div>
+    <div class="panel-row">
+      <span>Cienie</span>
+      <select id="shadow-setting">
+        <option value="high">Wysokie</option>
+        <option value="low">Niskie</option>
+      </select>
+    </div>
+  `);
+
+  $("police-setting")?.addEventListener("change", e => {
+    state.police = e.target.checked;
+    updatePoliceAlert();
+  });
+
+  $("shadow-setting")?.addEventListener("change", e => {
+    renderer.shadowMap.enabled = e.target.value === "high";
+  });
+});
+
+/* ================= SKLEP ================= */
+
+$("shop-open")?.addEventListener("click", () => {
+  setPanel(`
+    <h2>SKLEP BMX</h2>
+    <p class="sub">Ulepszenia za zdobyte monety.</p>
+    <div class="panel-grid">
+      <div class="shop-item">
+        <strong>Silnik PRO</strong>
+        <small>Większa prędkość maksymalna.</small>
+        <span class="price">100 monet</span>
+        <button data-upgrade="speed">KUP</button>
+      </div>
+      <div class="shop-item">
+        <strong>Turbo skok</strong>
+        <small>Wyższe skoki.</small>
+        <span class="price">120 monet</span>
+        <button data-upgrade="jump">KUP</button>
+      </div>
+      <div class="shop-item">
+        <strong>Rama karbonowa</strong>
+        <small>Nowy kolor ramy.</small>
+        <span class="price">150 monet</span>
+        <button data-upgrade="frame">KUP</button>
+      </div>
+    </div>
+  `);
+
+  document.querySelectorAll("[data-upgrade]").forEach(button => {
+    button.addEventListener("click", () => {
+      const type = button.dataset.upgrade;
+      const price = type === "speed" ? 100 : type === "jump" ? 120 : 150;
+
+      if (state.coins < price) {
+        showReward("ZA MAŁO MONET");
+        return;
+      }
+
+      state.coins -= price;
+      if (type === "speed") state.maxSpeed += 3;
+      if (type === "jump") state.jumpVelocity += 1;
+      if (type === "frame") materials.frame.color.set(0xff3d91);
+
+      updateHUD();
+      showReward("ULEPSZENIE KUPIONE!");
+      closePanel();
+    });
+  });
+});
+
+/* ================= WYŚCIGI ================= */
+
+$("races-open")?.addEventListener("click", () => {
+  setPanel(`
+    <h2>WYŚCIGI</h2>
+    <p class="sub">Pokonaj trasę 500 metrów.</p>
+    <div class="shop-item">
+      <strong>WYŚCIG MIEJSKI</strong>
+      <small>Przejedź 500 metrów i pobij swój czas.</small>
+      <button id="race-start">START WYŚCIGU</button>
+    </div>
+  `);
+
+  $("race-start")?.addEventListener("click", () => {
+    state.race = true;
+    state.raceDistance = 0;
+    state.raceTime = 0;
+    if ($("race-hud")) $("race-hud").style.display = "block";
+    closePanel();
+  });
+});
+
+/* ================= SKATEPARK ================= */
+
+$("park-toggle")?.addEventListener("click", () => {
+  state.park = !state.park;
+  park.visible = state.park;
+  road.visible = !state.park;
+  ground.visible = !state.park;
+  buildings.forEach(b => b.visible = !state.park);
+
+  if ($("zone-label")) {
+    $("zone-label").textContent = state.park ? "STREFA: SKATEPARK" : "STREFA: ULICA";
+  }
+
+  if ($("park-toggle")) {
+    $("park-toggle").textContent = state.park ? "🏙 ULICA" : "🏁 SKATEPARK";
+  }
+
+  bike.position.set(0, 0, 0);
+  state.heading = 0;
+  state.speed = 0;
+});
+
+/* ================= POLICJA ================= */
+
+const policeCar = new THREE.Group();
+box(policeCar, 1.8, 0.65, 3.4, materials.black, 0, 0.55, 0);
+box(policeCar, 1.45, 0.55, 1.7, materials.glass, 0, 1.05, -0.1);
+box(policeCar, 1.7, 0.12, 0.35, materials.red, 0, 1.4, 0);
+
+for (const x of [-0.9, 0.9]) {
+  for (const z of [-1, 1]) {
+    cylinder(policeCar, 0.35, 0.2, materials.rubber, x, 0.35, z, [0, 0, Math.PI / 2]);
+  }
+}
+policeCar.position.set(0, 0, 7);
+scene.add(policeCar);
+
+function updatePoliceAlert() {
+  if (!$("police-alert")) return;
+  $("police-alert").style.display =
+    state.police && !state.park && state.speed > 15 ? "block" : "none";
+}
+
+/* ================= KOLIZJE ================= */
+
+function checkCollisions() {
+  if (state.park || state.crashed) return;
+
+  for (const obstacle of obstacles) {
+    const closeZ = Math.abs(obstacle.z - bike.position.z) < 1.1;
+    const closeX = Math.abs(obstacle.x - bike.position.x) < obstacle.w / 2 + 0.35;
+
+    if (closeZ && closeX && state.jump < 0.7) {
+      crash();
+      return;
+    }
+  }
+}
+
+function crash() {
+  state.crashed = true;
+  state.speed = 0;
+
+  if ($("message")) $("message").style.display = "flex";
+
+  setTimeout(() => {
+    if ($("message")) $("message").style.display = "none";
+    restart();
+  }, 1800);
+}
+
+function restart() {
+  state.crashed = false;
+  state.speed = 0;
+  state.jump = 0;
+  state.jumpVelocity = 0;
+  state.grounded = true;
+  state.trick = null;
+  state.trickUsed = false;
+  bike.position.set(0, 0, 0);
+  bike.rotation.set(0, 0, 0);
+  frameGroup.rotation.set(0, 0, 0);
+  rider.rotation.set(0, 0, 0);
+}
+
+/* ================= MONETY ================= */
+
+function collectCoins() {
+  for (const coin of coins) {
+    if (coin.collected) continue;
+
+    coin.mesh.rotation.y += 0.04;
+
+    const dx = bike.position.x - coin.x;
+    const dz = bike.position.z - coin.z;
+
+    if (
+      Math.hypot(dx, dz) < 0.9 &&
+      Math.abs(bike.position.y + state.jump - coin.mesh.position.y) < 1.7
+    ) {
+      coin.collected = true;
+      coin.mesh.visible = false;
+      state.coins += 1;
+      state.score += 25;
+      updateHUD();
+      showReward("+25 PUNKTÓW + MONETA");
+    }
+  }
+}
+
+/* ================= GŁÓWNA AKTUALIZACJA ================= */
+
+function update(dt) {
+  if (state.crashed) return;
+
+  const accelerating = keys.KeyW || keys.ArrowUp;
+  const braking = keys.KeyS || keys.ArrowDown;
+  const left = keys.KeyA || keys.ArrowLeft;
+  const right = keys.KeyD || keys.ArrowRight;
+
+  if (accelerating) state.speed += 12 * dt;
+  else state.speed -= 2.8 * dt;
+
+  if (braking) state.speed -= 18 * dt;
+
+  state.speed = THREE.MathUtils.clamp(state.speed, 0, state.maxSpeed);
+
+  steering = (right ? 1 : 0) - (left ? 1 : 0);
+
+  if (state.park) {
+    state.heading += steering * dt * 1.5;
+    bike.position.x += Math.sin(state.heading) * state.speed * dt;
+    bike.position.z -= Math.cos(state.heading) * state.speed * dt;
+    bike.position.x = THREE.MathUtils.clamp(bike.position.x, -29, 29);
+    bike.position.z = THREE.MathUtils.clamp(bike.position.z, -60, 30);
+    bike.rotation.y = state.heading;
+  } else {
+    bike.position.x += steering * state.speed * dt * 0.4;
+    bike.position.x = THREE.MathUtils.clamp(bike.position.x, -5, 5);
+    bike.position.z -= state.speed * dt;
+    bike.rotation.z = -steering * 0.12;
+  }
+
+  if (!state.grounded) {
+    state.jumpVelocity -= 18 * dt;
+    state.jump += state.jumpVelocity * dt;
+
+    if (state.jump <= 0) {
+      state.jump = 0;
+      state.jumpVelocity = 0;
+      state.grounded = true;
+      frameGroup.rotation.set(0, 0, 0);
+      rider.rotation.set(0, 0, 0);
+    }
+  }
+
+  if (keys.Space && state.grounded) jump();
+
+  bike.position.y = state.jump;
+  wheelParts.forEach(wheel => {
+    wheel.rotation.x -= state.speed * dt * 2.1;
+  });
+
+  updateTrick(dt);
+
+  if (!state.park) {
+    state.distance += state.speed * dt;
+
+    collectCoins();
+    checkCollisions();
+
+    // PRZESZKODY NIE SĄ PRZESUWANE.
+    // Pozostają w swoich stałych pozycjach w świecie.
+
+    // Monety również pozostają na stałej trasie.
+    for (const coin of coins) {
+      if (!coin.collected) coin.mesh.rotation.y += 0.02;
+    }
+
+    // Rampa jest nieruchoma, a gracz wykonuje skok przy kontakcie.
+    for (const ramp of ramps) {
+      if (
+        Math.abs(ramp.z - bike.position.z) < 1.3 &&
+        Math.abs(ramp.x - bike.position.x) < 2.5 &&
+        state.grounded &&
+        state.speed > 5
+      ) {
+        jump();
+        state.jumpVelocity += 3;
+      }
+    }
+  }
+
+  if (state.race) {
+    state.raceDistance += state.speed * dt;
+    state.raceTime += dt;
+
+    if ($("race-progress")) $("race-progress").textContent = Math.floor(state.raceDistance);
+    if ($("race-time")) $("race-time").textContent = state.raceTime.toFixed(1);
+    if ($("race-fill")) $("race-fill").style.width = Math.min(100, state.raceDistance / 5) + "%";
+
+    if (state.raceDistance >= 500) {
+      state.race = false;
+      state.score += 500;
+      showReward("WYŚCIG UKOŃCZONY! +500");
+      if ($("race-hud")) $("race-hud").style.display = "none";
+    }
+  }
+
+  if (state.distance > state.best) {
+    state.best = Math.floor(state.distance);
+    localStorage.setItem("bmxBest", state.best);
+  }
+
+  policeCar.visible = state.police && !state.park;
+  policeCar.position.z = bike.position.z + 7;
+
+  updatePoliceAlert();
+  updateHUD();
+}
+
+/* ================= KAMERA ================= */
+
+const cameraTarget = new THREE.Vector3();
+
+function updateCamera(dt) {
+  const behind = 9;
+  const height = 4.5;
+
+  const offset = new THREE.Vector3(
+    Math.sin(cameraYaw) * behind,
+    height,
+    Math.cos(cameraYaw) * behind
+  );
+
+  const desired = bike.position.clone().add(offset);
+  desired.y += bike.position.y;
+
+  camera.position.lerp(desired, 1 - Math.exp(-5 * dt));
+
+  cameraTarget.set(
+    bike.position.x,
+    bike.position.y + 1,
+    bike.position.z - 2
+  );
+
+  camera.lookAt(cameraTarget);
+}
+
+/* ================= PĘTLA ================= */
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  const dt = Math.min(clock.getDelta(), 0.033);
+
+  update(dt);
+  updateCamera(dt);
+  renderer.render(scene, camera);
+}
+
+updateHUD();
+animate();
+
+/* ================= RESIZE ================= */
+
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
